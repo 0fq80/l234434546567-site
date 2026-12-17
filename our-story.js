@@ -1059,8 +1059,8 @@ async function level6() {
   await say("", "Time for a very fair quiz.");
   la.icon = null;
   const Q = [
-    { q: "What did Fhaid do while you were far away?",
-      a: [{ t: "Watched all my favorite shows 📺", reply: "Every. Single. Episode." }, { t: "Forgot about me", run: true }] },
+    { q: "What does Fhaid love most on our calls?",
+      a: [{ t: "Hearing all my \"TED talks\" 🎤", reply: "Correct. Front row seat, every time." }, { t: "Hanging up", run: true }] },
     { q: "Who misses the other more?",
       a: [{ t: "Fhaid", reply: "Correct. Obviously." }, { t: "Lamar", run: true }] },
     { q: "Who is the prettiest girl in the world?",
