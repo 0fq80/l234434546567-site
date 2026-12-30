@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fhaid-bot</title>
+<script src="lock.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+* { box-sizing: border-box; min-width: 0; }
+body {
+  color-scheme: dark; margin: 0; height: 100vh; height: 100dvh; color: #fff; font: 16px/1.55 'Poppins', sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(255,143,171,.25), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(130,96,255,.25), transparent 30%),
+    linear-gradient(135deg, #090a1a, #1a1233, #050509);
+}
+button, input { font: inherit; }
+button { cursor: pointer; border: 0; color: inherit; }
+:focus-visible { outline: 3px solid #ffc2d1; outline-offset: 2px; }
+main { height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid rgba(255,255,255,.14); }
+h1 { font-size: 1.1rem; line-height: 1.3; margin: 0; }
+header p { margin: 0; font-size: .82rem; color: #d8d8e8; }
+.face { flex: none; font-size: 1.9rem; }
+nav { flex: none; margin-left: auto; display: flex; }
+nav a, nav button { padding: 11px 0 11px 12px; font-size: .88rem; color: #ffc2d1; background: none; text-decoration: underline; }
+#log { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 82%; padding: 11px 16px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bot { align-self: flex-start; background: rgba(255,255,255,.13); border-bottom-left-radius: 6px; }
+.me { align-self: flex-end; background: linear-gradient(135deg, #ff8fab, #ffc2d1); color: #170718; border-bottom-right-radius: 6px; }
+.real, .letter { align-self: flex-start; background: #3a2250; border: 1px solid #ff8fab; border-bottom-left-radius: 6px; }
+.real small, .letter small { display: block; color: #ffc2d1; font-weight: 600; margin-bottom: 3px; }
+#chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
+#chips button { flex: none; min-height: 44px; padding: 10px 15px; font-size: .88rem; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+form { display: flex; gap: 8px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+input { flex: 1; padding: 13px 18px; color: #fff; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); }
+input::placeholder { color: #bdb8d0; }
+#send { padding: 13px 22px; border-radius: 999px; font-weight: 800; color: #170718; background: linear-gradient(135deg, #ff8fab, #ffc2d1); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="face" aria-hidden="true">🤖</span>
+    <div><h1>Fhaid-bot</h1><p>A little bot, not the real Fhaid. He only sees what you send him.</p></div>
+    <nav><button id="clear">Clear</button><a href="index.html">Menu</a></nav>
+  </header>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div id="chips">
+    <button>Open his message ❤️</button>
+    <button>Before sleep call 🌙</button>
+    <button>Text the real Fhaid 💌</button>
+    <button>I miss you</button>
+    <button>Quiz me</button>
+    <button>This or that</button>
+    <button>Are you ignoring me?</button>
+    <button>I had a bad day</button>
+    <button>Tell me a memory</button>
+    <button>I can't sleep</button>
+    <button>Make me laugh</button>
+  </div>
+  <form id="form">
+    <input id="text" aria-label="Message" placeholder="Say anything..." maxlength="600" autocomplete="off" dir="auto">
+    <button id="send">Send</button>
+  </form>
+</main>
+<script>
+// Fhaid's own words, from the rest of this website. Shown as "Fhaid really wrote this".
+const HIS_WORDS = {
+  miss: ["Akthar wallah ya 3mri", "I miss hearing Hiiiiiii.", "I miss the sound of you placing your keys on my desk.", "I miss hugging you.",
+    "I miss sitting with you and doing absolutely nothing.", "I miss being able to hold your hand for no reason.",
+    "I miss seeing you without pixels.", "I miss the kind of closeness FaceTime cannot give.",
+    "I miss being able to kiss your forehead.", "I miss the day I get to see you again.",
+    "I miss you in all the ways a screen cannot fix."],
+  sad: ["Y5si Eli yz3lch"],
+  look: ["I'm imagining how you look 😋"],
+  loveyou: ["I love it when it comes from you"],
+  morning: ["Good morning 7ubb"],
+  love: ["I love you ❤️", "I'm so proud of you, always.", "I miss seeing how pretty you are in real life."],
+  pretty: ["I miss seeing how pretty you are in real life.", "I miss seeing your smile in person.", "I miss being able to look at you properly."],
+  bristol: ["Two people far from home, and somehow my apartment became the best place in the world, because you were in it. We'd chill, talk for hours, and I never wanted it to end."],
+  birthday: ["You thought I was sick and ignoring you. Sorry about that. I was actually on a car and two planes. All of it for your face when you walked in. Worth every kilometer, and every angry text."],
+  enzo: ["No plan, nowhere to be, just you next to me in Enzo with your playlist on. I think about that drive all the time."],
+  graduation: ["Thousands of kilometers away, cheering at a screen like you could hear me. Maybe you couldn't, but I meant every bit of it. I'm so proud of you, always."],
+  airport: ["A night train, your bag checked in, a mission to find you salt, and a chair on the second floor watching everyone below. Even our goodbyes were good, because they were with you."],
+  shows: ["When I couldn't be with you, I watched your favorite shows. Every episode felt like sitting next to you for a little while."],
+};
+const BACK = new Date(2027, 0, 3);
+function untilSunday() {
+  const now = new Date();
+  const days = Math.round((BACK - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  if (days > 1) return "Sunday, January 3. That's " + days + " more days, glb fhaid. I'm counting too.";
+  if (days === 1) return "Tomorrow! He said Sunday 😵‍💫";
+  if (days === 0) return "Today! He said Sunday. I don't know the exact time, so keep your phone close.";
+  return "He was meant to be back on Sunday, January 3. Text him, he can answer that better than me.";
+}
+
+// The special message. Shown when she opens it.
+const LETTER = `7ubb,
+
+If you're reading this, I probably have no signal or I'm away from my phone, and I hate that. So I'm leaving this here for you.
+
+I still think about the sound of your keys on my desk in Bristol. It was such a small sound, but it meant you were here, and nothing else that day mattered. I didn't know back then that you could miss a sound this much.
+
+We've said goodbye in airports and loved each other through screens. I cheered for you from another country, knowing you couldn't hear me. I'd do every kilometer of it again, because every one of them led to you.
+
+Some nights we won't get our call before you sleep, and those are the nights I'll miss you the most. So if tonight feels too quiet and I'm not there to answer, please don't ever think I forgot you. Wherever I go, you're the one I want to come back to.
+
+One day there won't be an airport at the end of it. Just your keys on the desk, and you, home.
+
+I love you, ya 3mri. Talk to you as soon as I can.
+Fhaid`;
+const MEMORIES = ["bristol", "birthday", "enzo", "graduation", "airport", "shows"];
+
+// What the bot understands, most important first. "say" = English lines, "ar" = Arabic lines,
+// "words" = also show something Fhaid wrote, "mood" = how to answer if her next message is unclear.
+const TOPICS = [
+  { id: "urgent", mood: "listen",
+    en: /\b(kill(ing)? myself|suicid\w*|end my life|want to die|wanna die|hurt(ing)? myself|self[- ]?harm|overdos\w*|call an ambulance|can'?t breathe|being followed|car accident|i'?m in danger|not safe)\b/,
+    arabic: /انتحر|انتحار|اقتل نفسي|(ابي|ابغي|ودي) اموت|اسعاف|انا في خطر/,
+    say: ["Stopping the jokes for a second. I'm only a bot and Fhaid might not see this in time, so please don't wait for him. If you're in danger or might hurt yourself, call your local emergency number now, and call someone you trust who can be with you. ❤️"],
+    ar: ["بدون مزح الحين. أنا بس بوت، وفهيد ممكن ما يشوف هالكلام بالوقت المناسب، فلا تنتظرينه. إذا إنتي في خطر أو ممكن تأذين نفسك، اتصلي على رقم الطوارئ عندك الحين، وكلمي أحد تثقين فيه يكون معاج. ❤️"] },
+  { id: "real", en: /\b(are you|r u|is this|is that) (really |actually |even |just |the )*(real|him|fhaid|a bot|a robot|ai|human)\b|\bwho (are|r) (you|u)\b/, arabic: /انت (فهيد|بوت|حقيقي)|منو انت|من انت/,
+    say: ["I'm the bot 🤖 The real one is on his trip, back Sunday.",
+      "Just a bot. Fhaid built me so glb fhaid always has someone to answer her."],
+    ar: ["أنا البوت 🤖 الأصلي مسافر."] },
+  { id: "ignoring", en: /\bignor\w*|\bleft me on read|\b(not|isn'?t|won'?t|didn'?t|doesn'?t|never) (\w+ )?(reply\w*|answer\w*|respond\w*|text\w* (me|back))|\bwhy (aren'?t|isn'?t|don'?t|doesn'?t) (you|u|he) (reply|answer|text)\w*|\bforg[oe]t\w* (about )?me/, arabic: /تطنش|مطنش|ما ترد|ما يرد|ليش ما|تجاهل|نسيتني|ناسيني/,
+    say: ["Never, glb fhaid. You two will still talk on this trip, just maybe not every day. He might have no signal or be away from his phone right now, so I'm filling the gap.",
+      "Last time you thought he was ignoring you, there were balloons involved. This time it's most likely bad signal, or his phone isn't on him.",
+      "Nobody builds a whole bot for someone they're ignoring. You're on his mind."],
+    ar: ["ممكن ما عنده شبكة أو بعيد عن تلفونه، وعشان جذي أنا هني.", "محد يسوي بوت كامل حق وحدة مطنشها 😅"] },
+  { id: "back", en: /\b(when|what day|how long)\b.*\b(back|return|home|gone|away|see (you|him))\b|\bcome back\b|\bcoming back\b/, arabic: /متي (ترجع|يرجع|بترجع|بيرجع|راجع)|ارجع/,
+    get say() { return [untilSunday()]; },
+    ar: ["يوم الأحد، ٣ يناير."] },
+  { id: "where", en: /\bwhere (are|r|is|'?s|did) ?(you|u|he|fhaid)\b|\bwhat (are|r|is|'?s) (you|u|he|fhaid) (doing|up to)\b|\bwyd\b|\bhave you eaten\b/, arabic: /وينك|وينه|وين فهيد|شتسوي|شقاعد|شنو تسوي/,
+    say: ["Me? Living in your phone. Him? On his trip, but I can't see where. He's back Sunday.",
+      "I'm right here waiting for you to type. He's on his trip, and that's all I know."],
+    ar: ["أنا قاعد بتلفونج. هو بالسفرة، بس ما أدري وين بالضبط."] },
+  { id: "note", en: /\b(text|message|notify) (the )?(real )?(him|fhaid)\b|\bsend (a |this |it |something )?(note |message |text )?to (the real )?(him|fhaid)\b/, arabic: /(ارسل|طرش|دز)\S* (له|حق فهيد|لفهيد)/,
+    say: ["Okay, your next message goes to his phone as a notification 💌 Type it now, or say cancel."],
+    ar: ["أوكي، مسجج الياي بيوصل تلفونه إشعار 💌 اكتبيه الحين، أو قولي cancel."] },
+  { id: "tellhim", en: /\b(tell|ask|let) (him|fhaid)\b|\b(send|give) (him|this to)\b/, arabic: /قول له|قوله|قولي له|وصل له/,
+    say: ["I can pass it on. Say \"text Fhaid\" and your next message goes to his phone 💌", "Tell him yourself, it's cuter. Say \"text Fhaid\" and I'll send your next message to his phone 💌"],
+    ar: ["أقدر أوصله له. قولي text Fhaid وأرسل مسجج الياي لتلفونه 💌"] },
+  { id: "angry", en: /\b(mad|angry|upset|annoyed|pissed|furious) (at|with) (you|u|him|fhaid)\b|\bhate (you|u|him)\b|\bwe need to talk\b|\bbreak(ing)? up\b|\bour (fight|argument)\b/, arabic: /زعلان|معصب|اكرهك|متضايقه منك/, mood: "listen",
+    say: ["I hear you, and you're allowed to feel that. This one deserves the real Fhaid, calmly and properly. Text him so it's there when he has signal. You can let it out here too.",
+      "Okay. No jokes, no excuses from me. Tell me what hurt, and tell him too when you're ready."],
+    ar: ["هذي لازم تكون مع فهيد نفسه، مو مع بوت. بس إذا تبين تفضفضين، أنا أسمع."] },
+  { id: "bed", en: /\b(before[- ](sleep|bed) call|bed ?time( call)?|sleep call|our (night )?call)\b/, arabic: /مكالمه (قبل النوم|الليل)/,
+    say: ["I can't replace your call with him, but I can sit with you until you're sleepy 🌙 Get comfortable first."], ar: ["ما أقدر آخذ مكان مكالمتكم، بس أقعد معاج لين تنامين 🌙"] },
+  { id: "call", en: /\b(call me|calls|calling|facetime|phone call|pick up|answer the phone|hear your voice)\b/, arabic: /اتصل|دق علي|مكالم|صوتك/,
+    say: ["Try him first, always. Some nights on this trip he might not be able to, and for those you have me. Just say bedtime 🌙", "I know, those calls are the best part of the day. Try him, and if he doesn't pick up, say bedtime and I'll keep you company 🌙"],
+    ar: ["ممكن ما يقدر يرد الحين. قولي bedtime وأقعد معاج لين تنامين 🌙"] },
+  { id: "letter", en: /\b(open|read|show me|is there) (\w+ )*(message|letter|note)\b/, arabic: /رساله/, letter: true, say: ["He left this for you. Take your time with it."], ar: ["خلى لج هذي. اقريها على راحتج."] },
+  { id: "look", en: /\b(my (outfit|dress|makeup|nails|hair)|selfie|new dress|got ready|getting ready|dress(ed|ing) up|wearing|i look (so |really |very )*(good|nice|cute|pretty|hot|amazing|beautiful)|took a (pic|picture|photo))\b/, arabic: /فستان|مكياج|لبست|لابسه|كشخ/, words: "look",
+    say: ["I can't see you, but I know he'd be dizzy 😵‍💫 He'd say:", "Send him a picture so it's the first thing he sees when he's back on his phone 😵‍💫 Until then:"], ar: ["ما أقدر أشوفج، بس أدري إنه بيدوخ 😵‍💫 بيقول:"] },
+  { id: "quiz", en: /\b(quiz|test me|play a game|let'?s play|a game)\b/, arabic: /اختبرني|لعبه|نلعب/, say: ["Quiz time. Say stop whenever you want out."], ar: ["وقت الاختبار! قولي stop إذا تبين نوقف."] },
+  { id: "thisorthat", en: /\b(this or that|would you rather|ask me (something|anything|a question))\b/, arabic: /اساليني|اسالني/, say: ["Okay, quick one."], ar: ["يلا، سؤال سريع."] },
+  { id: "calm", mood: "listen", en: /\b(panic\w*|anxious|anxiety|overthink\w*|calm (me )?down|freaking out|can'?t relax)\b/, arabic: /قلقان|قلقانه|توتر|متوتر/,
+    say: ["Do this with me: breathe in for 4, hold for 4, out for 6. Three times. I'll wait. Then tell me what's going on.", "Okay, slow down with me. Name 5 things you can see right now. Then tell me what's on your mind."],
+    ar: ["خذي نفس ٤ ثواني، وقفي ٤، وطلعيه ٦. ثلاث مرات. وبعدين قولي لي شنو فيج."] },
+  { id: "pretty", en: /\b(ugly|insecure|(don'?t|do not) (even )?(look (good|nice)|(look|feel) (pretty|cute|beautiful))|(am i|i'?m not) (even )?(pretty|beautiful|cute)|(do|how do) i look|hate my (hair|face|body|skin))\b/, arabic: /انا حلوه|شكلي|مو حلوه/, words: "pretty",
+    say: ["Impossible. There's a whole research paper proving you're the prettiest girl in the world. He gets dizzy looking at you 😵‍💫",
+      "Don't talk about glb fhaid like that. His words:"], ar: ["في بحث كامل يثبت إنج أحلى وحدة."] },
+  { id: "sad", en: /\b(bad|terrible|awful|horrible|rough|hard|long|worst|shit\w*) (day|week|night|time)\b|\b(i'?m|i am|im|feel\w*|so|kinda|really) (so |really |very |a bit |kinda )*(sad|down|depressed|lonely|alone|stressed|overwhelmed|anxious|low|upset|hurt|empty)\b|\bcry\w*\b|\bnot (ok|okay|fine|good)\b|\b(died|dead|passed away|funeral|hospital|cancer|surgery|scared|afraid|panic\w*|got fired|lost my|failed|heartbroken|worried|something bad|need (you|u|someone))\b/, arabic: /توفي|توفت|مات|مستشفي|خايف|رسبت|محتاج|حزين|ضايق|متضايق|ابجي|ابكي|تعبانه نفسي|مو زين|وحيد|يوم (سيئ|خايس|زفت)/, mood: "listen",
+    words: "sad", say: ["Shfeech, glb fhaid? Tell me what happened. I know what he'd say first:",
+      "I'm sorry, that sounds heavy. I'm here, tell me about it. He'd say:",
+      "Come here. Start from the beginning. First, from him:"],
+    ar: ["أفا، شفيج؟ قولي لي شنو صار. أدري شنو بيقول أول شي:",
+      "تعالي قولي لي، أنا أسمع. هو بيقول لج:"] },
+  { id: "sick", en: /\b(i'?m|i am|im|feel\w*) (\w+ )?(sick|ill|unwell|dizzy|nauseous)\b|\b(headache|migraine|fever|stomach ?ache|cramps|don'?t feel (good|well))\b/, arabic: /مريض|صداع|حراره|بطني|راسي يعور/, mood: "listen",
+    say: ["Salamtch, glb fhaid. Water, rest, and salt if it's a Gatwick situation. If it gets worse, get someone with you or see a doctor, okay?",
+      "Salamtch 7ubb. Go lie down. Is anyone there with you?"],
+    ar: ["سلامتج! اشربي ماي وارتاحي. وإذا زاد التعب، روحي للدكتور أو خلي أحد يكون معاج."] },
+  { id: "t5ayal", en: /\bt5a?ya?l\w*\b|\btkhaya?l\w*\b/, arabic: /تخيل/,
+    say: ["I'm listening 7ubb, tell me.", "I'm listening, glb fhaid. Go on.", "I'm listening. Shsar?"], ar: ["أسمعج، قولي لي."] },
+  { id: "sleep", en: /\b(can'?t|cannot|couldn'?t) (fall a?)?sleep\b|\binsomnia\b|\bstill (up|awake)\b|\bi'?m awake\b/, arabic: /مو قادره انام|ما اقدر انام|ما فيني نوم|سهران/,
+    say: ["Close your eyes and picture this: Enzo, Jeddah, your playlist, nowhere to be. Which song is on?",
+      "Phone down, eyes closed, 7ubb. Think of the calmest place you two have been.",
+      "Count camels. He dodged enough of them on the way to Doha."],
+    ar: ["غمضي عيونج وتخيلي: إنزو، جدة، وأغانيج. أي أغنية شغالة؟"] },
+  { id: "memory", en: /\b(memory|memories|remember when|our story|remind me|throwback)\b/, arabic: /ذكري|ذكريات|تذكر|تتذكر/, words: "memory",
+    say: ["I have a good one:", "Opening the archive...", "This one's a favorite:"], ar: ["عندي وحدة حلوة:"] },
+  { id: "enzo", en: /\benzo\b|\bjeddah\b|\bnight drive\b/, arabic: /انزو|جده/, words: "enzo", say: ["Enzo! The best passenger seat in Jeddah."], ar: ["إنزو!"] },
+  { id: "sukar", en: /\bsukar\b|\bdoha\b|\b8 hours\b/, arabic: /سكر|الدوحه/, say: ["Eight hours of road and he said two words about it: worth it.", "Sukar says hi. Sukar is also still tired from that drive."], ar: ["٨ ساعات طريق، وقال تستاهل."] },
+  { id: "birthday", en: /\bbirthday\b|\bsurprise\b/, arabic: /عيد ميلاد|مفاجاه/, words: "birthday", say: ["Worst fake illness in history. Best surprise though."], ar: ["أحلى مفاجأة:"] },
+  { id: "graduation", en: /\bgraduat\w*\b/, arabic: /تخرج/, words: "graduation", say: ["THAT'S HIS GIRL!!"], ar: ["ألف مبروك من جديد!"] },
+  { id: "airport", en: /\b(gatwick|airport|salt)\b/, arabic: /مطار|ملح/, words: "airport", say: ["The Great Salt Mission. Even the bookshop was asked."], ar: ["مهمة الملح!"] },
+  { id: "bristol", en: /\b(bristol|your apartment|the apartment)\b/, arabic: /بريستول|شقتك/, words: "bristol", say: ["Where it all started:"], ar: ["من هناك بدت القصة:"] },
+  { id: "shows", en: /\b(episode|netflix|series|watching|tv show|movie)\b/, arabic: /مسلسل|فلم|حلقه/, words: "shows", say: ["What are you watching? No spoilers, he'll want to catch up."], ar: ["شنو قاعدة تشوفين؟"] },
+  { id: "miss", en: /\bmiss(ed|ing)? (\w+ )?(you|u|him|fhaid)\b|\bwish (you|u|he) (were|was) here\b|\b(wa7ash\w*|wa7esh\w*|meshta2\w*|mishta2\w*|mshta[2q]\w*)\b/, arabic: /وحشتني|وحشني|مشتاق|اشتقت|فقدتك/, words: "miss",
+    say: ["I know. I borrowed these from your website:", "I'm no replacement, but I do have his words:", "That makes two of you:"],
+    ar: ["أدري. هذا كلامه هو:"] },
+  { id: "loveyou", en: /(?<!\b(do|does|did|if|that|think) (you|u|he) (really |still |even )?)\blove (you|u|him)\b|\b(a7bk|a7bik|a7ebak|a7ebk|ahebak|ilysm|ily)\b/, arabic: /(^|[^\u0600-\u06FF])(و?انا )?ا?احبك/, words: "loveyou",
+    say: ["I know exactly what he'd say to that:", "That one goes straight to him. His answer:", "He'd say:"], ar: ["أدري شنو بيقول:"] },
+  { id: "love", en: /\blove (you|u|him)\b|\b(you|u|he|fhaid) (really |still |even )?loves? me\b|\b(a7bk|a7bik|a7ebak|a7ebk|ahebak|ilysm|ily)\b/, arabic: /احبك|تحبني|يحبني/, words: "love",
+    say: ["I'm a bot, so I'll let him answer that one himself:", "Saving that for him. Until then, his words:"],
+    ar: ["هذي خليها منه هو:"] },
+  { id: "laugh", en: /\b(make me laugh|joke|funny|bored|entertain me|cheer me up)\b/, arabic: /ضحكني|نكته|ملل|طفشان|زهقان/,
+    say: ["What do you call a man who fakes being sick, takes a car and two planes, and buys balloons? Yours.",
+      "A man walks into an airport bookshop and asks for salt. That's it. That's the joke. It happened.",
+      "I asked to be a smart AI. I got a budget of zero and a pink send button.",
+      "Known issue: developer is still weird. Won't fix, it's a feature.",
+      "Pop quiz: who's the prettiest girl in the world? Trick question, there's a research paper 😵‍💫"],
+    ar: ["واحد دخل مكتبة بالمطار وسأل عن ملح. هذي النكتة. وصارت صج.", "طلبت أكون ذكاء اصطناعي، عطوني ميزانية صفر وزر وردي."] },
+  { id: "food", en: /\b(hungry|eat\w*|food|lunch|dinner|breakfast|karak|coffee|tea|chai)\b/, arabic: /جوعان|اكل|غدا|عشا|فطور|كرك|قهوه|شاي/,
+    say: ["karak?",
+      "Eat something good, 7ubb. Karak counts as a drink, not a meal.",
+      "What are you having? I run on electricity, so let me live through you."], ar: ["كرك؟", "كلي شي زين، الكرك مو وجبة."] },
+  { id: "music", en: /\b(song|music|playlist|listening to|spotify)\b/, arabic: /اغنيه|اغاني|موسيقي/,
+    say: ["Put on Best Part. Then Careless Whisper, with full drama please.", "Tonight's pick: Here With Me. Very on theme.", "12 to 12. Volume up."], ar: ["شغلي Best Part."] },
+  { id: "good", en: /\b(good|great|amazing|best|happy|excited) (day|news|week|mood)\b|\bi'?m (so |really |very )*(happy|excited|proud)\b|\bi (passed|got the job|got it|did it|won)\b|\bguess what\b/, arabic: /مبسوط|فرحان|مستانس|نجحت|خبر حلو/, mood: "happy",
+    say: ["Wait wait, tell me everything.", "YESSS. Start from the beginning. And text him this one too, he'll want to hear it from you.", "Okay I'm sitting down. Go."], ar: ["قولي لي كل شي!", "يلا من البداية!"] },
+  { id: "work", en: /\b(work|job|boss|meeting|exam|study\w*|assignment|deadline|uni|project)\b/, arabic: /دوام|شغل|امتحان|دراسه|مدير/, mood: "listen",
+    say: ["Ugh. What happened?",
+      "Do you want advice, or do you want me to just be on your side? I'm good at the second one.",
+      "One thing at a time, 7ubb. What's the hardest part?"], ar: ["شنو صار بالدوام؟"] },
+  { id: "tired", en: /\b(tired|exhausted|sleepy|ta3ban\w*)\b/, arabic: /تعبان|نعسان/,
+    say: ["Then rest, glb fhaid. Everything else can wait.",
+      "Go to bed, 7ubb. Tell me about it tomorrow."], ar: ["ارتاحي، كل شي ينطر."] },
+  { id: "night", en: /\b(good ?night|gn|going to (bed|sleep)|sweet dreams|t[ei]?9ba7\w*)\b/, arabic: /تصبح علي خير|تصبحين علي خير|بنام|تصبح/,
+    say: ["Good night, glb fhaid 🌙 I'll be right here.",
+      "Good night 7ubb. Sleep well 🌙"], ar: ["تصبحين على خير يا أحلى وحدة 🌙"] },
+  { id: "morning", en: /\b(good ?morning|gm|9aba7\w*|sba7\w*)\b/, arabic: /صباح/,
+    words: "morning", say: ["Morning, glb fhaid ☀️ He'd say:",
+      "You're up! From him:"], ar: ["صباح النور يا أحلى وحدة ☀️ شنو خططج اليوم؟"] },
+  { id: "bye", en: /\b(bye|gtg|got to go|gotta go|ttyl|see you|hang up)\b/, arabic: /مع السلامه|باي|لازم اروح/,
+    say: ["no YOU hang up", "Fine, go. I'll be here, being a bot."], ar: ["لا إنتي سكري أول."] },
+  { id: "rude", en: /\b(fuck (you|u|off)|shut up|stupid|idiot|dumb|annoying|useless|hate this)\b/, arabic: /غبي|سخيف|مزعج|كل تبن/,
+    say: ["Okay, fair. I'm still learning 🥲",
+      "I'll take that. You still get treated like a princess here.",
+      "Noted. Want to tell me what's really bothering you?"], ar: ["حقج علي 🥲",
+      "مقبولة منج."] },
+  { id: "howareyou", en: /\bhow (are|r) (you|u)\b|\bhow'?s it going\b|\bwhat'?s up\b|\bsup\b|\b(shlon\w*|keefak|kefak|kifak)\b/, arabic: /شلونك|كيفك|شخبارك|كيف حالك/, mood: "chat",
+    say: ["I'm a bot, so always the same. Shlonch, glb fhaid?",
+      "Good, now that you're here. You?"], ar: ["أنا بوت، دايماً تمام. إنتي شلونج؟"] },
+  { id: "thanks", en: /\b(thanks|thank (you|u)|thx|ty|sweet|cute|aww?w*)\b/, arabic: /شكرا|مشكور|تسلم|يسلمو/,
+    say: ["Anytime. I was built for this. Literally.", "I'll take the credit until he's back."], ar: ["العفو، هذا شغلي."] },
+  { id: "laughing", en: /^(\W|ha|h|lol|lmao|lmfao|x?d)+$/, arabic: /^ه+$/,
+    say: ["hahaha okay good, I've still got it.", "I heard that laugh. I didn't, I have no ears. But I felt it."], ar: ["هههههه"] },
+  { id: "hello", en: /^\W*(hi+|hey+|hello|yo|hala|hla|salam|marhaba|halla)\b/, arabic: /^\W*(هلا|هاي|مرحبا|السلام|اهلا)/, mood: "chat",
+    say: ["Hiiiiiii glb fhaid",
+      "Hiiiiiii 7ubb. Tell me everything.",
+      "Hala wallah! Shlonch?"], ar: ["هلااااا", "هلا والله، قولي لي كل شي."] },
+];
+
+// Used when no topic matches, depending on what she was just talking about.
+const UNSURE = {
+  listen: { say: ["I'm listening.", "That makes sense. What's the hardest part of it?", "Keep going, I'm here.", "You don't have to fix it tonight. If it feels heavy, call someone who can be with you, a bot only goes so far."], ar: ["أسمعج، كملي.", "معاج حق. وشنو أكثر شي مضايقج؟"] },
+  happy: { say: ["And THEN?", "I love this. More.", "omg. Go on."], ar: ["وبعدين؟", "كملي كملي!"] },
+  question: { say: ["Good question. Above my pay grade. Ask the real one when he's back.", "I genuinely don't know, and he told me not to make things up.", "Let me check... nope, nothing. I'm a very small bot."], ar: ["سؤال حلو، بس ما أدري. اسألي الأصلي لما يرجع."] },
+  long: { say: ["A TED talk! Front row seat. Keep going.", "I read every word. Okay, and how do you feel about it?"], ar: ["محاضرة TED! كملي، أنا بالصف الأول."] },
+  chat: { say: ["wait listen, tell me more.", "Okay and then what happened?", "Tell me more. How do you feel about it?", "I'm a simple bot, so I might be missing the point. Is that a good thing or a bad thing?", "Go on, I've got nowhere to be."], ar: ["كملي، أنا معاج.", "إي، وبعدين؟", "أنا بوت بسيط، بس مستانس بالسوالف."] },
+};
+
+const QUIZ = [
+  { q: "What's the name of the car from the Jeddah night drives?", ok: /enzo|انزو/, a: "Enzo" },
+  { q: "What did Fhaid go shop to shop looking for at the airport?", ok: /salt|ملح/, a: "Salt" },
+  { q: "Which city did it all start in?", ok: /bristol|بريستول/, a: "Bristol" },
+  { q: "How many hours was the drive to Doha?", ok: /\b8\b|eight|٨|ثمان/, a: "8 hours" },
+  { q: "What did he pretend to be so the birthday surprise would work?", ok: /sick|\bill\b|unwell|مريض/, a: "Sick" },
+  { q: "And which car survived the drive to Doha?", ok: /sukar|سكر/, a: "Sukar" },
+];
+const RIGHT = ["Correct, glb fhaid!", "THAT'S HIS GIRL!!", "Too easy for you.", "Yes. Obviously."];
+const WRONG = ["Close! One more try, 7ubb.", "Not quite. Try again?", "Almost. You know this one."];
+const EITHER = ["Karak or coffee?", "Beach or mountains?", "Early flight or night train?", "Window seat or aisle?", "Long call or long drive?",
+  "One more episode or sleep?", "Sweet or salty? (He has a history with salt.)", "Talk for hours or sit in silence together?", "Plan everything or just go?", "Best Part or Careless Whisper?"];
+const EITHER_REPLY = ["Solid choice.", "Bold. I respect it.", "Debatable, but okay.", "I had a feeling you'd say that. I didn't, I'm a bot."];
+const BED = [
+  "So, glb fhaid. What was the best part of your day?",
+  "And the part that annoyed you?",
+  "What's one thing you'd tell him if he was on the call right now?",
+];
+const BED_REPLY = [
+  ["I love that. Saving it in my tiny memory.", "That's a good one, 7ubb.", "Okay, that made my circuits warm."],
+  ["That's fair. It's done now, leave it in today.", "I get it. You handled it, and the day is over now."],
+  ["Text him exactly that. It'll be there the moment he picks up his phone."],
+];
+const BED_END = ["Now lights off, phone on the side, eyes closed. Good night, glb fhaid 🌙\n\nno YOU hang up", "Okay, blanket up, eyes closed. I'll stay right here. Good night 7ubb 🌙\n\nno YOU hang up"];
+
+// Three gentle questions, then good night.
+const BED_NOTHING = ["That's okay, some days are quiet.", "Good. That's the answer I like most.", "That's okay, you don't have to know tonight."];
+function bedtime(topic, text) {
+  const nothing = /^\W*(nothing|none|no|nah|nope|idk|i don'?t know|not really|wala shay|ma ?adri|ما ادري|ولا شي|لا)\b|^(ما ادري|ولا شي|لا)/.test(text);
+  const heavyDay = game.n === 1 && ["sad", "work", "angry", "sick", "tired"].includes(topic?.id);
+  const line = heavyDay ? "I'm sorry you had to deal with that. I'm glad you told me. He'd say:" : nothing ? BED_NOTHING[game.n] : pick(BED_REPLY[game.n]);
+  game.n++;
+  const next = game.n < BED.length ? BED[game.n] : pick(BED_END);
+  if (game.n >= BED.length) game = null;
+  return heavyDay ? { id: "bed-heavy", text: line, real: HIS_WORDS.sad[0], after: next } : { id: game ? "bed-next" : "bed-end", text: line + "\n\n" + next };
+}
+
+let game = null;
+
+function playQuiz(text) {
+  const item = QUIZ[game.n];
+  let line;
+  if (item.ok.test(text)) { game.score++; line = pick(RIGHT); }
+  else if (!game.tried) { game.tried = true; return { id: "quiz-retry", text: pick(WRONG) }; }
+  else line = "It was: " + item.a + ".";
+  game.n++;
+  game.tried = false;
+  if (game.n < QUIZ.length) return { id: "quiz-next", text: line + "\n\n" + QUIZ[game.n].q };
+  const end = line + "\n\nFinal score: " + game.score + "/" + QUIZ.length + ". " + (game.score === QUIZ.length ? "100%. Suspicious, but allowed." : "Not bad. I'll allow a rematch.");
+  game = null;
+  return { id: "quiz-end", text: end };
+}
+
+const M3RAB = {
+  miss: /\b(w?a?7a?sht\w*|mshta\w*|shta[gq]t\w*)\b/,
+  ignoring: /\b([tm]6ann?i?sh\w*|[tm]6ni?sh\w*|(laish|leish|lesh|lish) ma)\b/,
+  back: /\b(mta|meta|mita) \w*(rj3|rja3|ra[jy]i?3)\w*/,
+  where: /\b(wai?nik|wai?nk|wee?nk|weenik|shtsaw\w*|shga3d\w*)\b/,
+  angry: /\b(za?3lan\w*|m3a?9b\w*)\b/,
+  sad: /\b(m[et]*[td]?9?h?ay[8g]\w*|m5tn[8g]\w*|7a?zee?n\w*|abch[iy]|9ay[8g]\w*)\b/,
+  sick: /\b(mari[9d]a|raasi y3awr\w*|rasi y3awr\w*)\b/,
+  sleep: /\b(mo|mu|ma) (g|q)adra anam\b|\bma fee?ni noo?m\b/,
+  loveyou: /\ba7i?bi?k\b/,
+  love: /\bt7i?bni\b/,
+  laugh: /\b(malal|6afsh\w*|zhagt|zhgt)\b/,
+  food: /\b[yj]oo?3an\w*\b/,
+  tired: /\bta?3ban\w*\b/,
+  good: /\b(mabsoo?6\w*|fa?r7an\w*|mi?stans\w*)\b/,
+  night: /\bt9b7\w*|\bti9ba7\w*/,
+  morning: /\b9a?ba7\w*/,
+  howareyou: /\b(shlo+n\w*|sh5bar\w*)\b/,
+  thanks: /\b(mashkoo?r\w*|mshkoo?r\w*|tslam\w*|tislam\w*)\b/,
+};
+
+const left = new Map();
+let mood = "chat";
+
+// Uses every line once before repeating any, and never the same one twice in a row.
+function pick(list) {
+  let rest = left.get(list) || { lines: [], last: null };
+  if (!rest.lines.length) rest.lines = list.filter((x) => x !== rest.last || list.length === 1);
+  rest.last = rest.lines.splice(Math.floor(Math.random() * rest.lines.length), 1)[0];
+  left.set(list, rest);
+  return rest.last;
+}
+
+function tidy(text) {
+  return text.toLowerCase().replace(/[’‘`]/g, "'").replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/([a-z\u0600-\u06FF])\1{2,}/g, "$1").replace(/\s+/g, " ").trim();
+}
+
+function reply(raw) {
+  const text = tidy(raw);
+  const arabic = /[\u0600-\u06FF]/.test(text);
+  const topic = TOPICS.find((t) => (arabic && t.arabic.test(text)) || t.en.test(text) || M3RAB[t.id]?.test(text));
+  const lines = (t) => pick(arabic && t.ar ? t.ar : t.say);
+  if (game?.type === "note") {
+    game = null;
+    if (/^\W*(cancel|stop|never ?mind)\b|^(الغي|خلاص)/.test(text)) return { id: "note-cancel", text: "Okay, nothing sent." };
+    if (topic?.id !== "urgent") return { id: "note-send", text: "", send: raw };
+  }
+  if (game?.type === "bed") {
+    const leaves = ["urgent", "note", "calm", "quiz", "thisorthat", "letter", "night"].concat(game.n === 1 ? [] : ["sad", "angry", "sick"]);
+    const stop = /\b(stop|quit|exit)\b|خلاص|وقف/.test(text);
+    if (!stop && !leaves.includes(topic?.id)) return bedtime(topic, text);
+  }
+  // Anything she really means wins over a game, unless it is the right quiz answer.
+  const playful = ["quiz", "thisorthat", "enzo", "sukar", "birthday", "graduation", "airport", "bristol", "shows", "food", "music", "laughing", "hello", "thanks", "laugh"];
+  const heavy = topic && !playful.includes(topic.id) && !(game?.type === "quiz" && topic.id !== "urgent" && QUIZ[game.n].ok.test(text));
+  if (game && !heavy) {
+    if (/\b(stop|quit|enough|exit)\b|خلاص|وقف/.test(text)) { const bed = game.type === "bed"; game = null; mood = "chat"; return { id: "game-stop", text: bed ? "Okay, we can stop here. I'm still around if you want to talk." : "Okay, game over. What else is going on?" }; }
+    if (game.type === "quiz" && topic?.id !== "thisorthat") return playQuiz(text);
+    if (game.type === "either" && !topic?.id.match(/^(quiz|thisorthat)$/)) { game = null; return { id: "either-reply", text: pick(EITHER_REPLY) + " Want another? Just say this or that." }; }
+  }
+  game = null;
+  if (topic?.id === "note") { game = { type: "note" }; return { id: "note", text: lines(topic) }; }
+  if (topic?.id === "bed") { game = { type: "bed", n: 0 }; mood = "chat"; return { id: "bed", text: lines(topic) + "\n\n" + BED[0] }; }
+  if (topic?.id === "quiz") { game = { type: "quiz", n: 0, score: 0, tried: false }; mood = "chat"; return { id: "quiz", text: lines(topic) + "\n\n" + QUIZ[0].q }; }
+  if (topic?.id === "thisorthat") { game = { type: "either" }; mood = "chat"; return { id: "thisorthat", text: lines(topic) + " " + pick(EITHER) }; }
+  if (topic) {
+    mood = topic.mood || "chat";
+    const out = { id: topic.id, text: lines(topic) };
+    if (topic.letter) out.letter = LETTER;
+    if (topic.words === "miss" && !left.has(HIS_WORDS.miss)) {
+      // The first "I miss you" always gets what he would text back.
+      left.set(HIS_WORDS.miss, { lines: HIS_WORDS.miss.slice(1), last: HIS_WORDS.miss[0] });
+      out.real = HIS_WORDS.miss[0];
+    } else if (topic.words) out.real = pick(HIS_WORDS[topic.words === "memory" ? pick(MEMORIES) : topic.words]);
+    return out;
+  }
+  const kind = mood === "listen" ? "listen" : /[?؟]\s*$/.test(text) ? "question" : raw.length > 160 ? "long" : mood;
+  return { id: "unsure-" + kind, text: lines(UNSURE[kind]) };
+}
+
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let queue = Promise.resolve();
+
+// The chat is kept only on her own device, so closing the page doesn't lose it.
+const KEY = "fhaid-bot-chat";
+let kept = [];
+try { kept = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+function keep(kind, text) {
+  kept = [...kept, { kind, text }].slice(-60);
+  try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {}
+  draw(kind, text);
+}
+
+function draw(kind, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + kind;
+  el.dir = "auto";
+  if (kind === "real" || kind === "letter") {
+    const tag = document.createElement("small");
+    tag.textContent = kind === "letter" ? "A message from Fhaid ❤️" : "Fhaid really wrote this ❤️";
+    el.append(tag);
+  }
+  el.append(text);
+  $("log").append(el);
+  // A long message starts at its top, everything else scrolls to the newest line.
+  $("log").scrollTop = kind === "letter" ? el.offsetTop - $("log").offsetTop - 12 : $("log").scrollHeight;
+  return el;
+}
+
+// Sends one message to Fhaid's phone, the same way as the Full Attention Button.
+// Only the real website sends. Test copies just pretend.
+const NTFY = "https://ntfy.sh/patchnotes-329d83a129e3";
+const LIVE = location.hostname === "0fq80.github.io";
+async function sendNote(text, live = LIVE) {
+  if (!live) return "(Test copy, so nothing was really sent.) On her site, this goes to your phone: " + text;
+  try {
+    const res = await fetch(NTFY + "?title=" + encodeURIComponent("Lamar sent you a message 💌") + "&priority=4", { method: "POST", body: text });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return "Sent 💌 It should buzz his phone if he has signal. If he might be offline for long, text him on WhatsApp too so it doesn't get lost.";
+  } catch {
+    game = { type: "note" };
+    return "That didn't go through. Check your internet and send it again, or say cancel.";
+  }
+}
+
+function talk(text) {
+  keep("me", text);
+  queue = queue.then(async () => {
+    const out = reply(text);
+    const typing = draw("bot", "typing...");
+    await wait(500 + Math.min(out.text.length * 12, 1200));
+    if (out.send) out.text = await sendNote(out.send);
+    typing.remove();
+    keep("bot", out.text);
+    if (out.letter) { await wait(600); keep("letter", out.letter); }
+    if (out.real) { await wait(600); keep("real", out.real); }
+    if (out.after) { await wait(900); keep("bot", out.after); }
+  });
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  talk(text);
+});
+$("chips").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) talk(b.textContent);
+});
+const isNight = () => { const h = new Date().getHours(); return h >= 21 || h < 4; };
+const hello = () => draw("bot", "Hiiiiiii glb fhaid 🤖 It's Fhaid-bot, for the times he can't get to his phone. " + (isNight() ? "Is it time for the before sleep call? 🌙" : "Tell me everything."));
+$("clear").addEventListener("click", () => {
+  kept = [];
+  game = null;
+  mood = "chat";
+  try { localStorage.removeItem(KEY); } catch {}
+  $("log").textContent = "";
+  hello();
+});
+hello();
+kept.forEach((m) => draw(m.kind, m.text));
+</script>
+</body>
+</html>
