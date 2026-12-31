@@ -421,17 +421,17 @@ function draw(kind, text) {
 
 // Sends one message to Fhaid's phone, the same way as the Full Attention Button.
 // Only the real website sends. Test copies just pretend.
-const NTFY = "https://ntfy.sh/patchnotes-329d83a129e3";
+const RELAY = "https://site-messages.faheed0004.workers.dev";
 const LIVE = location.hostname === "0fq80.github.io";
 async function sendNote(text, live = LIVE) {
   if (!live) return "(Test copy, so nothing was really sent.) On her site, this goes to your phone: " + text;
   try {
-    const res = await fetch(NTFY + "?title=" + encodeURIComponent("Lamar sent you a message 💌") + "&priority=4", { method: "POST", body: text });
+    const res = await fetch(RELAY, { method: "POST", body: JSON.stringify({ kind: "note", text }) });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return "Sent 💌 It should buzz his phone if he has signal. If he might be offline for long, text him on WhatsApp too so it doesn't get lost.";
   } catch {
     game = { type: "note" };
-    return "That didn't go through. Check your internet and send it again, or say cancel.";
+    return "That didn't go through. Send it again, or say cancel. If it still doesn't work, text him on WhatsApp.";
   }
 }
 

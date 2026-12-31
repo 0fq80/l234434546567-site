@@ -139,7 +139,8 @@
   </main>
 
   <script>
-    const TOPIC = "patchnotes-329d83a129e3";
+    // Passes the press on to Fhaid's phone. ntfy no longer accepts messages straight from web pages.
+    const RELAY = "https://site-messages.faheed0004.workers.dev";
     const btn = document.getElementById("attention-btn");
     const statusText = document.getElementById("status");
 
@@ -148,23 +149,17 @@
       btn.textContent = "Sending…";
       statusText.textContent = "";
 
-      // Title/priority/tags go in the URL so the browser sends a simple
-      // request (no extra headers) — most reliable on phones.
-      const url = "https://ntfy.sh/" + TOPIC +
-        "?title=" + encodeURIComponent("Full Attention Button 🔔") +
-        "&priority=5&tags=heart";
-
       try {
-        const res = await fetch(url, {
+        const res = await fetch(RELAY, {
           method: "POST",
-          body: "A7la wa7da pressed the button. She needs you. Go now ❤️"
+          body: JSON.stringify({ kind: "button" })
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
         btn.textContent = "Sent ❤️";
         statusText.textContent = "Done. My phone just buzzed. I’m on my way.";
       } catch (e) {
         btn.textContent = "Full Attention Button";
-        statusText.textContent = "That didn’t go through. Check your internet and press again.";
+        statusText.textContent = "That didn’t go through. Press it again, and if it still doesn’t work, call me or text me on WhatsApp.";
         btn.disabled = false;
         return;
       }
